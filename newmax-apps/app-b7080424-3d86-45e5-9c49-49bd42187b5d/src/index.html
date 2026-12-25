@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>补货作战台</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar" id="topbar">
+    <div class="brand">
+      <span class="brand-mark" id="brand-mark" aria-hidden="true">补</span>
+      <div class="brand-text">
+        <h1 id="brand-name">补货作战台</h1>
+        <p id="topbar-sub">每日缺口 · 晨会重点</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <label class="asof-field" for="asof-input">
+        <span>基准日</span>
+        <input type="date" id="asof-input" data-fid="asof-input">
+      </label>
+      <button type="button" class="btn" data-action="pick-files" data-fid="btn-import" id="btn-import">导入数据</button>
+    </div>
+  </header>
+
+  <main id="app" class="app-main" aria-live="off"></main>
+
+  <div id="drawer-root"></div>
+  <div id="modal-root"></div>
+  <div id="toast-root" class="toast-root" role="status" aria-live="polite"></div>
+
+  <input type="file" id="file-input" accept=".xlsx,.xls,.csv" multiple hidden>
+
+  <script src="./vendor/xlsx.full.min.js"></script>
+  <script src="./lib/calc.js"></script>
+  <script src="./lib/demo.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

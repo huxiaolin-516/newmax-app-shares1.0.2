@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "id": "app-b7080424-3d86-45e5-9c49-49bd42187b5d",
+  "name": "补货作战台",
+  "icon": "symbol:inventory_2:teal",
+  "version": "0.1.0",
+  "description": "导入日销售备货表、中宝出库记录、乐药备货需求清单与浙江睿择品种清单，按 20 天口径计算缺口、紧急度与在途后仍需补货量（中宝在途只取中宝出库记录），按门店/档位/路径筛选，追进度（浙江睿择在途超 5 天预警、乐药到期未到追货清单含商品编码内码），保存每日快照对比变化并导出晨会表。",
+  "standard": {
+    "id": "newmax.local-app",
+    "version": "2026.09",
+    "runtimeApi": "^1.0.0",
+    "compatibility": "semver"
+  },
+  "builder": {
+    "status": "needs-review",
+    "currentPhase": "validate",
+    "requirements": [
+      "导入日销售备货表（必需）、中宝出库记录（可选，中宝在途唯一来源 + 睿择在途业务日期来源）、乐药备货需求清单（可选，乐药到期未到来源）、浙江睿择品种清单（可选），自动识别文件类型并支持一次多选与拖放。",
+      "按 20 天口径计算缺口行：日均销量 = 近7天销量 ÷ 7；20天预估 = 日均 × 20；20天缺口 = 总库存 − 20天预估；在途 = max(中宝出库在途, 浙江睿择在途)，其中中宝出库在途只取中宝出库记录文件、不读取日销售备货表内的中宝在途列；在途后仍需补货量 = max(0, 20天预估 − 总库存 − 在途)；仅保留可用天数 < 20 的行。",
+      "总览展示 KPI、晨会重点表（S/A 档且 P1）、门店分布、供应路径分布、补货建议分布、跨店品种聚合与恒等式校验。",
+      "缺口全量表支持门店、销量档、紧急度、供应路径筛选，关键词搜索、排序与行明细抽屉。",
+      "支持保存每日快照并在重新打开后保留当前结果与快照；支持当前结果与历史快照对比（KPI 变化、新增缺口、已缓解、扩大/缩小）。",
+      "支持导出全量缺口表与晨会重点表 xlsx。",
+      "「生成晨会摘要」按钮调用宿主当前配置的文本模型生成中文摘要草稿，失败时展示错误且不自动重试。",
+      "空状态提供导入引导与虚构示例数据；导入错误给出明确提示且保留已有结果。",
+      "追进度：浙江睿择在途按中宝出库记录快递单号匹配业务日期，超过 5 天未到预警并可导出；乐药备货需求清单按「子公司→门店 + 睿择编码」匹配乐药仓配缺口行，列出备货反馈=可备货且预计到货时间≤基准日的到期未到记录（含商品编码=乐药内码、预计到货时间、新增备货需求、仍需补），可筛选并导出追货清单 xlsx。"
+    ],
+    "assumptions": [
+      "口径以 2026-12-25 晨会摘要为准：20 天预估、在途 = max(中宝出库在途, 浙江睿择在途) 取大不叠加；中宝出库在途只取中宝出库记录。",
+      "基础表为单工作表、首行表头的 xlsx/xls/csv 文件；自动兼容「库存（仓库/门店剩余可用库存）」与「总库存」两种列名。",
+      "中宝在途只取「中宝出库记录」文件（物流状态含 运输中 / 配送中 / 已下发），按 单位名称 还原门店、按 门店+睿择编码 匹配；日销售备货表内若带中宝在途列一律不参与计算，未导入中宝出库记录时中宝在途按 0 计、不回退。",
+      "睿择清单第一列「睿择编码」非空集合用于判定浙江睿择自营；未导入清单时回退到基础表自营标记列。",
+      "不处理备注在途（备注在途数量、乐药在途备注、未来到货量）等人工文本字段。",
+      "追进度依赖：乐药备货需求清单子公司按关键词映射到 7 家门店（共好→山东定惠、乐兴→沈阳定惠、帝豪→广州佑安、央拓→重庆定惠、东华宇泰→厦门定惠、金石→苏州定惠、惠生→北京睿择云药房），同一子公司+睿择编码重复优先可备货；预计到货时间 ≤ 基准日计到期未到（含今天到期）。",
+      "追货清单不输出门店编码（源数据无此列）；按用户确认输出「商品编码」= 乐药备货需求清单的「商品编码」（乐药内码）与「乐药编码」。浙江睿择在途天数来自中宝出库记录快递单号+业务日期，同一单号取最早业务日期，未导入中宝出库记录时不误报。"
+    ],
+    "acceptanceCriteria": [
+      "打开窗口后显示导入引导：四个文件槽位（日销售备货表必填，中宝出库记录、乐药备货需求清单、浙江睿择品种可选，并说明中宝在途只取中宝出库记录）、选择文件与载入示例数据入口，未导入数据时不显示虚构结果。",
+      "导入日销售备货表（可同时导入中宝出库记录、乐药备货需求清单、浙江睿择品种清单）后自动按 20 天口径计算：日均销量 = 近 7 天销量 ÷ 7，20 天预估 = 日均 × 20，20 天缺口 = 总库存 − 20 天预估，在途 = max(中宝出库记录在途, 浙江睿择在途)（中宝在途只取中宝出库记录，不使用备货表内中宝在途列），在途后仍需补货量 = max(0, 20 天预估 − 总库存 − 在途)，并只保留可用天数 < 20 的缺口行。",
+      "总览展示 6 项 KPI（缺口行数、20 天缺口合计、在途后仍需补、P1 断货风险、零库存、无任何在途）、晨会重点表（S/A 档且 P1）、门店分布、供应路径分布、补货建议分布与恒等式校验结果。",
+      "缺口全量表支持按门店、销量档、紧急度、供应路径筛选，支持关键词搜索与排序；点击任意行打开明细抽屉，展示该行的计算过程与全部字段。",
+      "可把当前结果保存为每日快照；重新打开窗口后当前结果与快照仍在；可在历史对比中查看 KPI 变化、新增缺口与已缓解。",
+      "可导出全量缺口表和晨会重点表为 xlsx 文件，并给出导出结果反馈。",
+      "导入无法识别的文件或缺少必需列时给出明确错误说明，不崩溃并保留已有结果。",
+      "点击「生成晨会摘要」调用宿主当前配置的文本模型，基于汇总指标与重点品种生成中文摘要草稿；失败时展示错误且不自动重试。",
+      "新增「追进度」视图：基于基础表浙江睿择在途物流单号与中宝出库记录的业务日期（按快递单号匹配），对在途天数超过 5 天的浙江睿择在途列出预警（行数、超期单号数、最老在途天数），支持门店、账龄、仅当前缺口行与关键词筛选，点击行可查看各单号的业务日期、在途天数与状态明细，并可导出超期清单 xlsx。",
+      "导入乐药备货需求清单后，按「子公司→门店 + 睿择编码」匹配当前乐药仓配缺口行，列出备货反馈=可备货且预计到货时间≤基准日的到期未到记录（区分已超期与今天到期），展示并导出追货清单 xlsx，其中包含商品编码（乐药内码）、预计到货时间、新增备货需求、仍需补等列；未导入乐药备货需求清单时给出明确提示。"
+    ],
+    "buildTrace": [
+      {
+        "id": "requirements",
+        "phase": "requirements",
+        "title": "需求、口径与形态边界确定",
+        "status": "completed",
+        "summary": "确定仅独立窗口形态与最小宿主能力（ai.chat / data.kv / files.appData）；按 2026-12-25 晨会口径定义 20 天预估、在途取大、销量档/紧急度/路径与晨会重点；写入 REQUIREMENTS.md 与 manifest。"
+      },
+      {
+        "id": "plan",
+        "phase": "plan",
+        "title": "视觉方向与结构设计",
+        "status": "completed",
+        "summary": "读取内置设计规范 overview/layout/visual/interaction/acceptance；确定暖灰纸面 + 深墨绿「作战台账」方向、KPI → 视图条 → 主表/侧栏布局、12 列全量筛选表与抽屉详情（DESIGN_SYSTEM.md、BUILD_PLAN.md）。"
+      },
+      {
+        "id": "generate",
+        "phase": "generate",
+        "title": "计算模块与窗口 UI 生成",
+        "status": "completed",
+        "summary": "生成 src/lib/calc.js（纯函数，浏览器与 node 共用）、src/lib/demo.js（虚构示例）、src/app.js、src/styles.css、src/index.html；内置 SheetJS 到 src/vendor/。"
+      },
+      {
+        "id": "run",
+        "phase": "run",
+        "title": "口径校验与窗口试运行",
+        "status": "completed",
+        "summary": "node 校验 12.25 真实三表（1,088 行缺口、−197,693、需补 79,180、重点 112、恒等式 0 异常）、旧 11.16 表与示例；preview_app 打开窗口（windowId 21），示例数据 KPI 与断言一致。"
+      },
+      {
+        "id": "validate",
+        "phase": "validate",
+        "title": "真实界面与交互验收",
+        "status": "completed",
+        "summary": "inspect_app_ui 截图审阅空状态/有数据/窄窗/宽窗/历史对比/AI 弹窗；evaluate_app 完成导入（真实三表）、筛选、搜索、排序、抽屉、快照、重载恢复、对比、导出、错误导入与 AI 摘要（成功 + OUTPUT_LIMIT 失败态）断言。"
+      },
+      {
+        "id": "snapshot",
+        "phase": "snapshot",
+        "title": "清理与交付记录",
+        "status": "completed",
+        "summary": "清理测试用 kv/快照/exports/临时数据；更新 ACCEPTANCE.md 的实际结果与限制；调用 complete_app 提交截图审阅与逐条证据。"
+      },
+      {
+        "id": "acceptance-requirements",
+        "phase": "requirements",
+        "title": "Requirements accepted",
+        "status": "completed",
+        "summary": "8 acceptance criteria were checked against the app."
+      },
+      {
+        "id": "acceptance-plan",
+        "phase": "plan",
+        "title": "Build plan present",
+        "status": "completed",
+        "summary": "The app contract, including BUILD_PLAN.md, passed validation at acceptance."
+      },
+      {
+        "id": "acceptance-generate",
+        "phase": "generate",
+        "title": "Source generated",
+        "status": "completed",
+        "summary": "Accepted source revision 22d584ccb8007cf80f8d6d8220b1547eaf911b82fe0de64e8ad217d73a381313."
+      },
+      {
+        "id": "acceptance-run",
+        "phase": "run",
+        "title": "Previewed in the real runtime",
+        "status": "completed",
+        "summary": "Inspected: window."
+      },
+      {
+        "id": "acceptance-validate",
+        "phase": "validate",
+        "title": "Acceptance checks passed",
+        "status": "completed",
+        "summary": "Every acceptance criterion has a passed check with observed evidence in ACCEPTANCE.md."
+      },
+      {
+        "id": "acceptance-snapshot",
+        "phase": "snapshot",
+        "title": "Accepted snapshot recorded",
+        "status": "completed",
+        "summary": "Acceptance is bound to source revision 22d584ccb8007cf80f8d6d8220b1547eaf911b82fe0de64e8ad217d73a381313."
+      }
+    ]
+  },
+  "runtime": "^1.0.0",
+  "entry": {
+    "frontend": "src/index.html"
+  },
+  "permissions": [
+    "ai.chat",
+    "data.kv",
+    "files.appData"
+  ],
+  "requiredCapabilities": [
+    "ai.chat",
+    "data.kv",
+    "files.appData"
+  ],
+  "shortcuts": [
+    {
+      "surface": "newmax.sidebar",
+      "title": "补货作战台",
+      "icon": "symbol:inventory_2:teal"
+    }
+  ],
+  "createdAt": "2026-12-25T07:35:25.328Z",
+  "updatedAt": "2026-12-25T08:42:55.157Z"
+}
